@@ -1,0 +1,38 @@
+# RZQ EXAM — Nginx + PHP-FPM + MariaDB + Redis dalam satu perintah:   docker compose up -d --build
+# Lalu buka http://SERVER/install.php  (host DB: db, user/sandi sesuai di bawah). Di config.php isi:
+#   'redis' => ['enabled' => true, 'host' => 'redis', 'password' => 'SANDI_REDIS', ...]
+#   'storage_path' => '/var/www/cbt/storage'  (sudah berupa volume)
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["80:80"]
+    volumes:
+      - ./deploy/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./:/var/www/cbt:ro
+      - cbt_storage:/var/www/cbt/storage
+    depends_on: [app]
+    restart: unless-stopped
+  app:
+    build: { context: ., dockerfile: deploy/docker/Dockerfile }
+    volumes:
+      - ./:/var/www/cbt
+      - cbt_storage:/var/www/cbt/storage
+    depends_on: [db, redis]
+    restart: unless-stopped
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: cbt_sekolah
+      MARIADB_USER: cbt_user
+      MARIADB_PASSWORD: GANTI_SANDI_DB
+      MARIADB_ROOT_PASSWORD: GANTI_SANDI_ROOT
+    command: ["--innodb-buffer-pool-size=2G", "--max-connections=500", "--character-set-server=utf8mb4"]
+    volumes: [cbt_db:/var/lib/mysql]
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "SANDI_REDIS", "--maxmemory", "512mb", "--maxmemory-policy", "volatile-lru", "--save", ""]
+    restart: unless-stopped
+volumes:
+  cbt_db:
+  cbt_storage:

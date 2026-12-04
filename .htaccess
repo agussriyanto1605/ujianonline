@@ -1,0 +1,21 @@
+# RZQ EXAM — index.php berada di root domain (domain/index.php).
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# Folder & berkas internal tidak boleh diakses langsung dari browser.
+RewriteRule ^(app|core|database|storage)(/|$) - [F,L]
+RewriteRule ^(config\.php|config\.sample\.php|README\.md|LISENSI\.md)$ - [F,L]
+
+# Semua permintaan selain berkas/folder nyata diarahkan ke index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php/$1 [L,QSA]
+</IfModule>
+
+# Cadangan bila mod_rewrite tidak aktif: lindungi berkas sensitif.
+<FilesMatch "^(config\.php|config\.sample\.php)$">
+  Require all denied
+</FilesMatch>
